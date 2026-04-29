@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meetly Game Night</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;600;700;900&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --blue-mid:   #0d2d9e;
+  --blue-light: #1a3fc4;
+  --gold:       #f5c518;
+  --gold-dark:  #c9a000;
+  --white:      #ffffff;
+  --gray:       #b0b8c8;
+  --answered:   #1a2540;
+  --correct:    #22c55e;
+  --wrong:      #ef4444;
+  --overlay-bg: rgba(5,12,45,0.96);
+  --radius:     10px;
+}
+body {
+  font-family: 'Barlow', sans-serif;
+  background: radial-gradient(ellipse at top, #0e1f6e 0%, #050c2d 60%);
+  min-height: 100vh;
+  color: var(--white);
+  overflow-x: hidden;
+}
+
+/* ── SCREENS ── */
+#lobbyScreen { display:none; }
+#lobbyScreen.active { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; padding:40px 20px; }
+#gameScreen { display:none; }
+#gameScreen.active { display:block; }
+
+/* ── LOBBY ── */
+.lobby-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(4rem,12vw,8rem);
+  letter-spacing: 10px;
+  color: var(--gold);
+  text-shadow: 0 0 60px rgba(245,197,24,.5), 0 6px 20px rgba(0,0,0,.7);
+  line-height: 1;
+  text-align: center;
+}
+.lobby-sub {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: .9rem;
+  letter-spacing: 4px;
+  color: var(--gray);
+  text-transform: uppercase;
+  text-align: center;
+  margin-top: 4px;
+  margin-bottom: 44px;
+}
+.lobby-card {
+  background: linear-gradient(160deg, rgba(13,45,158,.55), rgba(5,12,45,.8));
+  border: 1px solid rgba(245,197,24,.2);
+  border-radius: 20px;
+  padding: 36px 40px;
+  width: 100%;
+  max-width: 580px;
+  box-shadow: 0 30px 80px rgba(0,0,0,.5);
+}
+.section-label {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--gray);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.section-label::after { content:''; flex:1; height:1px; background:rgba(255,255,255,.08); }
+
+/* team rows */
+#teamRows { display:flex; flex-direction:column; gap:9px; margin-bottom:12px; }
+.team-row { display:flex; align-items:center; gap:10px; animation:slideIn .2s ease; }
+@keyframes slideIn { from{opacity:0;transform:translateY(-6px)} to{opacity:1;transform:translateY(0)} }
+.color-dot { width:13px; height:13px; border-radius:50%; flex-shrink:0; }
+.team-input {
+  flex: 1;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 8px;
+  color: var(--white);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  padding: 10px 14px;
+  outline: none;
+  transition: border-color .2s;
+}
+.team-input::placeholder { color:rgba(255,255,255,.22); font-weight:400; letter-spacing:1px; }
+.team-input:focus { border-color: var(--gold); }
+.team-remove { background:transparent; border:none; color:rgba(255,255,255,.2); cursor:pointer; font-size:1.1rem; padding:4px 6px; border-radius:4px; transition:color .2s; line-height:1; width:30px; text-align:center; }
+.team-remove:hover { color:var(--wrong); }
+
+.add-team-btn {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--gold);
+  background: transparent;
+  border: 1px dashed rgba(245,197,24,.3);
+  border-radius: 8px;
+  padding: 9px;
+  width: 100%;
+  cursor: pointer;
+  transition: all .2s;
+  margin-bottom: 28px;
+}
+.add-team-btn:hover { background:rgba(245,197,24,.07); border-color:var(--gold); }
+
+/* cat count */
+.cat-count-row { display:flex; gap:8px; margin-bottom:32px; }
+.cat-count-btn {
+  flex: 1;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.5rem;
+  letter-spacing: 2px;
+  background: rgba(255,255,255,.05);
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 8px;
+  color: var(--gray);
+  padding: 10px 0;
+  cursor: pointer;
+  transition: all .2s;
+}
+.cat-count-btn.active { background:rgba(245,197,24,.15); border-color:var(--gold); color:var(--gold); }
+
+.start-btn {
+  width: 100%;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.6rem;
+  letter-spacing: 4px;
+  background: var(--gold);
+  color: #000;
+  border: none;
+  border-radius: 10px;
+  padding: 16px;
+  cursor: pointer;
+  transition: all .2s;
+  box-shadow: 0 8px 30px rgba(245,197,24,.3);
+}
+.start-btn:hover { background:var(--gold-dark); transform:translateY(-2px); box-shadow:0 14px 40px rgba(245,197,24,.4); }
+
+/* ── GAME ── */
+header { text-align:center; padding:14px 20px 8px; }
+header h1 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(2rem,5vw,3.5rem);
+  letter-spacing: 6px;
+  color: var(--gold);
+  text-shadow: 0 0 30px rgba(245,197,24,.5), 0 4px 12px rgba(0,0,0,.6);
+  line-height: 1;
+}
+
+.scoreboard { display:flex; justify-content:center; gap:12px; padding:8px 20px; flex-wrap:wrap; }
+.team-card {
+  background: linear-gradient(135deg,rgba(255,255,255,.07),rgba(255,255,255,.02));
+  border: 1px solid rgba(245,197,24,.22);
+  border-radius: var(--radius);
+  padding: 8px 18px;
+  text-align: center;
+  min-width: 110px;
+  cursor: pointer;
+  transition: border-color .3s, box-shadow .3s;
+}
+.team-card.active { border-color:var(--gold); box-shadow:0 0 18px rgba(245,197,24,.3); }
+.team-card .tc-dot { width:8px; height:8px; border-radius:50%; margin:0 auto 3px; }
+.team-card .tc-name { font-family:'Barlow Condensed',sans-serif; font-size:.82rem; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--gray); }
+.team-card .tc-score { font-family:'Bebas Neue',sans-serif; font-size:2rem; color:var(--gold); line-height:1.1; }
+.team-card .tc-score.neg { color:var(--wrong); }
+
+.controls { display:flex; justify-content:center; gap:8px; padding:4px 20px 10px; flex-wrap:wrap; }
+.btn { font-family:'Barlow Condensed',sans-serif; font-size:.78rem; font-weight:700; letter-spacing:2px; text-transform:uppercase; padding:7px 16px; border:none; border-radius:6px; cursor:pointer; transition:all .2s; }
+.btn-gold { background:var(--gold); color:#000; }
+.btn-gold:hover { background:var(--gold-dark); }
+.btn-outline { background:transparent; color:var(--gold); border:1px solid var(--gold); }
+.btn-outline:hover { background:rgba(245,197,24,.1); }
+.btn-red { background:var(--wrong); color:#fff; }
+.btn-red:hover { background:#dc2626; }
+.btn-lg { padding:12px 28px; font-size:1rem; border-radius:8px; }
+
+.turn-label { text-align:center; font-family:'Barlow Condensed',sans-serif; font-size:.76rem; letter-spacing:3px; text-transform:uppercase; color:var(--gray); margin-bottom:8px; }
+
+.board-wrap { padding:0 14px 20px; }
+.board { display:grid; gap:8px; max-width:1200px; margin:0 auto; }
+.category-header { background:var(--blue-mid); border:1px solid rgba(255,255,255,.12); border-radius:var(--radius); padding:10px 8px; text-align:center; font-family:'Barlow Condensed',sans-serif; font-size:clamp(.7rem,1.4vw,.95rem); font-weight:900; letter-spacing:1.5px; text-transform:uppercase; min-height:50px; display:flex; align-items:center; justify-content:center; }
+.cell { background:var(--blue-light); border:1px solid rgba(255,255,255,.1); border-radius:var(--radius); display:flex; align-items:center; justify-content:center; cursor:pointer; transition:all .2s; min-height:60px; }
+.cell:hover:not(.answered) { background:#2550e8; border-color:var(--gold); transform:translateY(-2px); box-shadow:0 6px 20px rgba(0,0,0,.4); }
+.cell.answered { background:var(--answered); cursor:default; border-color:transparent; }
+.cell .pts { font-family:'Bebas Neue',sans-serif; font-size:clamp(1.3rem,2.8vw,2rem); color:var(--gold); }
+.cell.answered .pts { display:none; }
+
+/* ── MODALS ── */
+.modal-bg { display:none; position:fixed; inset:0; background:var(--overlay-bg); z-index:100; align-items:center; justify-content:center; padding:20px; }
+.modal-bg.open { display:flex; }
+.modal { background:linear-gradient(160deg,#0d2d9e,#071560); border:2px solid rgba(245,197,24,.4); border-radius:16px; max-width:720px; width:100%; padding:40px; box-shadow:0 30px 80px rgba(0,0,0,.7); position:relative; animation:popIn .25s cubic-bezier(.34,1.56,.64,1); }
+@keyframes popIn { from{opacity:0;transform:scale(.88)} to{opacity:1;transform:scale(1)} }
+.modal-close { position:absolute; top:14px; right:16px; background:transparent; border:none; color:var(--gray); font-size:1.4rem; cursor:pointer; }
+.modal-close:hover { color:var(--white); }
+.modal-pts { font-family:'Bebas Neue',sans-serif; font-size:3.5rem; color:var(--gold); text-align:center; line-height:1; }
+.modal-cat { font-family:'Barlow Condensed',sans-serif; font-size:.85rem; letter-spacing:3px; color:var(--gray); text-transform:uppercase; text-align:center; margin-bottom:24px; }
+.modal-q { font-family:'Barlow Condensed',sans-serif; font-size:clamp(1.4rem,3vw,2rem); font-weight:600; text-align:center; line-height:1.35; min-height:80px; display:flex; align-items:center; justify-content:center; }
+.modal-answer-box { display:none; background:rgba(245,197,24,.1); border:1px solid rgba(245,197,24,.4); border-radius:10px; padding:16px 24px; text-align:center; margin:20px 0 0; font-family:'Barlow Condensed',sans-serif; font-size:1.5rem; font-weight:700; color:var(--gold); }
+.modal-actions { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:24px; }
+.result-flash { display:none; position:absolute; inset:0; border-radius:14px; align-items:center; justify-content:center; font-family:'Bebas Neue',sans-serif; font-size:5rem; letter-spacing:6px; animation:flashFade .9s forwards; pointer-events:none; }
+.result-flash.correct { display:flex; background:rgba(34,197,94,.25); color:var(--correct); }
+.result-flash.wrong   { display:flex; background:rgba(239,68,68,.2);  color:var(--wrong); }
+@keyframes flashFade { 0%{opacity:1} 60%{opacity:1} 100%{opacity:0} }
+
+/* team picker in question modal */
+.picker-label { font-family:'Barlow Condensed',sans-serif; font-size:.72rem; letter-spacing:2px; text-transform:uppercase; color:var(--gray); text-align:center; margin-bottom:8px; width:100%; }
+.team-picker { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; width:100%; margin-bottom:4px; }
+.team-pick-btn { font-family:'Barlow Condensed',sans-serif; font-size:.8rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:7px 14px; border-radius:20px; border:1px solid rgba(255,255,255,.18); background:transparent; color:var(--gray); cursor:pointer; transition:all .2s; display:flex; align-items:center; gap:6px; }
+.team-pick-btn .dot { width:8px; height:8px; border-radius:50%; }
+.team-pick-btn.selected { border-color:var(--gold); background:rgba(245,197,24,.15); color:var(--white); }
+
+/* final scores */
+.final-modal { text-align:center; }
+.final-modal h2 { font-family:'Bebas Neue',sans-serif; font-size:3rem; color:var(--gold); letter-spacing:5px; margin-bottom:8px; }
+.final-row { display:flex; align-items:center; justify-content:space-between; padding:12px 20px; border-radius:8px; margin:8px 0; background:rgba(255,255,255,.05); }
+.final-row.winner { background:rgba(245,197,24,.15); border:1px solid rgba(245,197,24,.4); }
+.final-row .fname { font-family:'Barlow Condensed',sans-serif; font-size:1.2rem; font-weight:700; letter-spacing:2px; text-transform:uppercase; display:flex; align-items:center; gap:8px; }
+.final-row .fname .dot { width:10px; height:10px; border-radius:50%; }
+.final-row .fscore { font-family:'Bebas Neue',sans-serif; font-size:2rem; color:var(--gold); }
+
+/* settings */
+.settings-modal { max-width:820px; }
+.settings-modal h2 { font-family:'Bebas Neue',sans-serif; font-size:2rem; color:var(--gold); letter-spacing:4px; margin-bottom:20px; text-align:center; }
+.cat-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px; }
+.cat-tab { font-family:'Barlow Condensed',sans-serif; font-size:.8rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:6px 14px; border-radius:20px; border:1px solid rgba(255,255,255,.2); background:transparent; color:var(--gray); cursor:pointer; transition:all .2s; }
+.cat-tab.active { background:var(--gold); color:#000; border-color:var(--gold); }
+.q-list { max-height:360px; overflow-y:auto; }
+.q-list::-webkit-scrollbar { width:4px; }
+.q-list::-webkit-scrollbar-thumb { background:rgba(245,197,24,.3); border-radius:4px; }
+.q-row { display:grid; grid-template-columns:60px 1fr 1fr auto; gap:8px; padding:8px 4px; border-bottom:1px solid rgba(255,255,255,.06); align-items:center; }
+.q-row input { background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); border-radius:6px; color:var(--white); font-family:'Barlow',sans-serif; font-size:.82rem; padding:6px 10px; outline:none; width:100%; }
+.q-row input:focus { border-color:var(--gold); }
+.q-pts { font-family:'Bebas Neue',sans-serif; font-size:1.3rem; color:var(--gold); text-align:center; }
+.q-pts-select { background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); border-radius:6px; color:var(--gold); font-family:'Bebas Neue',sans-serif; font-size:1.1rem; padding:6px 4px; outline:none; width:100%; text-align:center; cursor:pointer; }
+.q-pts-select option { background:#0d2d9e; color:var(--white); }
+.q-row .btn-del { background:transparent; border:none; color:var(--wrong); cursor:pointer; font-size:1rem; padding:4px 8px; border-radius:4px; }
+.q-row .btn-del:hover { background:rgba(239,68,68,.15); }
+.col-headers { display:grid; grid-template-columns:60px 1fr 1fr auto; gap:8px; padding:0 4px 6px; font-family:'Barlow Condensed',sans-serif; font-size:.7rem; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--gray); border-bottom:1px solid rgba(255,255,255,.1); margin-bottom:4px; }
+
+/* ── TIMER ── */
+.timer-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+.timer-ring-wrap {
+  position: relative;
+  width: 80px;
+  height: 80px;
+}
+.timer-ring-wrap svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.timer-ring-bg { fill:none; stroke:rgba(255,255,255,.08); stroke-width:5; }
+.timer-ring-fg { fill:none; stroke:var(--gold); stroke-width:5; stroke-linecap:round; transition:stroke-dashoffset .9s linear, stroke .3s; }
+.timer-ring-fg.urgent { stroke: var(--wrong); }
+.timer-num {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.9rem;
+  color: var(--gold);
+  transition: color .3s;
+}
+.timer-num.urgent { color: var(--wrong); }
+.timer-passing-label {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: .72rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--gray);
+  text-align: center;
+  margin-bottom: 6px;
+}
+.passing-track {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.passing-chip {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 20px;
+  border: 1px solid rgba(255,255,255,.15);
+  color: var(--gray);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  transition: all .3s;
+}
+.passing-chip .dot { width:7px; height:7px; border-radius:50%; }
+.passing-chip.current { border-color:var(--gold); background:rgba(245,197,24,.15); color:var(--white); }
+.passing-chip.passed  { opacity:.35; text-decoration:line-through; }
+
+/* lobby timer row */
+.timer-count-row { display:flex; gap:8px; margin-bottom:32px; }
+.timer-count-btn { flex:1; font-family:'Barlow Condensed',sans-serif; font-size:.85rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.13); border-radius:8px; color:var(--gray); padding:10px 0; cursor:pointer; transition:all .2s; }
+.timer-count-btn.active { background:rgba(245,197,24,.15); border-color:var(--gold); color:var(--gold); }
+
+/* ── ADMIN PANEL (overview) ── */
+#overviewScreen { display:none; }
+#overviewScreen.active { display:block; min-height:100vh; }
+
+.admin-layout { display:flex; height:100vh; overflow:hidden; }
+
+/* Sidebar */
+.admin-sidebar {
+  width: 220px;
+  flex-shrink: 0;
+  background: rgba(5,12,45,.9);
+  border-right: 1px solid rgba(255,255,255,.08);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.admin-sidebar-header {
+  padding: 20px 16px 12px;
+  border-bottom: 1px solid rgba(255,255,255,.07);
+}
+.admin-sidebar-header h3 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.3rem;
+  letter-spacing: 3px;
+  color: var(--gold);
+}
+.admin-sidebar-header p {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: .7rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--gray);
+  margin-top: 2px;
+}
+.admin-cat-list { flex:1; overflow-y:auto; padding:8px 0; }
+.admin-cat-list::-webkit-scrollbar { width:3px; }
+.admin-cat-list::-webkit-scrollbar-thumb { background:rgba(245,197,24,.2); border-radius:3px; }
+.admin-cat-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 16px;
+  cursor: pointer;
+  transition: background .15s;
+  border-left: 3px solid transparent;
+  gap: 8px;
+}
+.admin-cat-item:hover { background:rgba(255,255,255,.04); }
+.admin-cat-item.active { background:rgba(245,197,24,.08); border-left-color:var(--gold); }
+.admin-cat-item .cat-label {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: .85rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--white);
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.admin-cat-item.active .cat-label { color: var(--gold); }
+.admin-cat-item .cat-count {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: .7rem;
+  color: var(--gray);
+  flex-shrink: 0;
+}
+.admin-sidebar-footer { padding:12px 16px; border-top:1px solid rgba(255,255,255,.07); display:flex; flex-direction:column; gap:6px; }
+
+/* Main content */
+.admin-main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+}
+.admin-main::-webkit-scrollbar { width:4px; }
+.admin-main::-webkit-scrollbar-thumb { background:rgba(245,197,24,.2); border-radius:4px; }
+
+.admin-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.admin-cat-name-input {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.8rem;
+  letter-spacing: 4px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid rgba(245,197,24,.3);
+  color: var(--gold);
+  outline: none;
+  padding: 2px 4px;
+  min-width: 200px;
+  transition: border-color .2s;
+}
+.admin-cat-name-input:focus { border-bottom-color: var(--gold); }
+.admin-top-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+
+/* Question grid */
+.admin-search {
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 8px;
+  color: var(--white);
+  font-family: 'Barlow', sans-serif;
+  font-size: .85rem;
+  padding: 7px 14px;
+  outline: none;
+  width: 200px;
+  transition: border-color .2s;
+  margin-bottom: 16px;
+}
+.admin-search::placeholder { color:rgba(255,255,255,.3); }
+.admin-search:focus { border-color:var(--gold); }
+
+.admin-q-table { width:100%; border-collapse:collapse; }
+.admin-q-table th {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--gray);
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(255,255,255,.1);
+}
+.admin-q-table th:first-child { width:80px; }
+.admin-q-table th:last-child  { width:36px; }
+.admin-q-row td { padding:5px 4px; border-bottom:1px solid rgba(255,255,255,.04); vertical-align:middle; }
+.admin-q-row.hide { display:none; }
+.admin-q-row input, .admin-q-row select {
+  background: rgba(255,255,255,.05);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--white);
+  font-family: 'Barlow', sans-serif;
+  font-size: .85rem;
+  padding: 7px 10px;
+  outline: none;
+  width: 100%;
+  transition: border-color .2s, background .2s;
+}
+.admin-q-row input:focus, .admin-q-row select:focus { border-color:var(--gold); background:rgba(255,255,255,.09); }
+.admin-q-row select { cursor:pointer; font-family:'Bebas Neue',sans-serif; font-size:1rem; color:var(--gold); }
+.admin-q-row select option { background:#0d2d9e; color:var(--white); }
+.admin-q-row .del-q { background:transparent; border:none; color:rgba(255,255,255,.2); cursor:pointer; font-size:1rem; padding:4px 8px; border-radius:4px; transition:color .2s; }
+.admin-q-row .del-q:hover { color:var(--wrong); }
+.admin-add-q-btn {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--gold);
+  background: transparent;
+  border: 1px dashed rgba(245,197,24,.3);
+  border-radius: 8px;
+  padding: 10px;
+  width: 100%;
+  cursor: pointer;
+  transition: all .2s;
+  margin-top: 10px;
+}
+.admin-add-q-btn:hover { background:rgba(245,197,24,.07); border-color:var(--gold); }
+.admin-save-bar {
+  position: sticky;
+  bottom: 0;
+  background: linear-gradient(to top, rgba(5,12,45,1) 60%, transparent);
+  padding: 16px 0 4px;
+  margin-top: auto;
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+.admin-del-cat-btn { font-size:.75rem; padding:7px 14px; }
+.admin-empty { color:var(--gray); font-family:'Barlow Condensed',sans-serif; font-size:.9rem; padding:20px 0; text-align:center; }
+
+#confettiCanvas { position:fixed; inset:0; pointer-events:none; z-index:999; }
+</style>
+</head>
+<body>
+
+<canvas id="confettiCanvas"></canvas>
+
+<!-- ═══════════ LOBBY ═══════════ -->
+<div id="lobbyScreen" class="active">
+  <div class="lobby-title">JEOPARDY!</div>
+  <div class="lobby-sub">Meetly Game Night &nbsp;·&nbsp; Game Setup</div>
+
+  <div class="lobby-card">
+    <div class="section-label">Teams</div>
+    <div id="teamRows"></div>
+    <button class="add-team-btn" onclick="addTeamRow()">+ Add Team</button>
+
+    <div class="section-label">Number of Categories</div>
+    <div class="cat-count-row">
+      <button class="cat-count-btn" onclick="setCatCount(2)">2</button>
+      <button class="cat-count-btn" onclick="setCatCount(3)">3</button>
+      <button class="cat-count-btn active" onclick="setCatCount(4)">4</button>
+      <button class="cat-count-btn" onclick="setCatCount(5)">5</button>
+      <button class="cat-count-btn" onclick="setCatCount(6)">6</button>
+    </div>
+
+    <div class="section-label">Timer per Question</div>
+    <div class="timer-count-row">
+      <button class="timer-count-btn active" onclick="setTimerDur(30)">30s</button>
+      <button class="timer-count-btn" onclick="setTimerDur(60)">60s</button>
+      <button class="timer-count-btn" onclick="setTimerDur(120)">120s</button>
+      <button class="timer-count-btn" onclick="setTimerDur(180)">180s</button>
+      <button class="timer-count-btn" onclick="setTimerDur(0)">Off</button>
+    </div>
+
+    <button class="start-btn" onclick="startGame()">LET'S PLAY →</button>
+    <button class="btn btn-outline" style="width:100%;margin-top:10px;border-radius:10px;padding:12px" onclick="openOverview()">📋 View All Questions</button>
+  </div>
+</div>
+
+<!-- ═══════════ GAME ═══════════ -->
+<div id="gameScreen">
+  <header><h1>JEOPARDY!</h1></header>
+  <div class="scoreboard" id="scoreboard"></div>
+  <div class="controls">
+    <button class="btn btn-gold"    onclick="goLobby()">← Lobby</button>
+    <button class="btn btn-outline" onclick="openSettings()">Edit Questions</button>
+    <button class="btn btn-outline" onclick="openOverview()">📋 Questions</button>
+    <button class="btn btn-outline" onclick="showFinal()">Final Scores</button>
+    <button class="btn btn-red"     onclick="resetScores()">Reset Scores</button>
+  </div>
+  <div class="turn-label">Answering: <span id="turnLabel">—</span></div>
+  <div class="board-wrap"><div class="board" id="board"></div></div>
+</div>
+
+<!-- ═══════════ ADMIN PANEL ═══════════ -->
+<div id="overviewScreen">
+  <div class="admin-layout">
+
+    <!-- Sidebar: category list -->
+    <div class="admin-sidebar">
+      <div class="admin-sidebar-header">
+        <h3>Questions</h3>
+        <p>Admin Panel</p>
+      </div>
+      <div class="admin-cat-list" id="adminCatList"></div>
+      <div class="admin-sidebar-footer">
+        <button class="btn btn-outline" style="font-size:.75rem;padding:7px" onclick="adminAddCategory()">+ New Category</button>
+        <button class="btn btn-outline" style="font-size:.75rem;padding:7px" onclick="closeOverview()">← Back</button>
+      </div>
+    </div>
+
+    <!-- Main: question editor -->
+    <div class="admin-main" id="adminMain">
+      <div class="admin-empty">Select a category →</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- QUESTION MODAL -->
+<div class="modal-bg" id="qModal">
+  <div class="modal">
+    <button class="modal-close" onclick="abortQuestion()">✕</button>
+    <div class="modal-pts" id="mPts"></div>
+    <div class="modal-cat" id="mCat"></div>
+
+    <!-- Timer -->
+    <div class="timer-wrap" id="timerWrap" style="display:none">
+      <div class="timer-ring-wrap">
+        <svg viewBox="0 0 80 80"><circle class="timer-ring-bg" cx="40" cy="40" r="36"/><circle class="timer-ring-fg" id="timerRing" cx="40" cy="40" r="36"/></svg>
+        <div class="timer-num" id="timerNum">30</div>
+      </div>
+    </div>
+
+    <!-- Passing track -->
+    <div id="passingTrack" style="display:none">
+      <div class="timer-passing-label">Current Team</div>
+      <div class="passing-track" id="passingChips"></div>
+    </div>
+
+    <div class="modal-q"   id="mQ"></div>
+    <div class="modal-answer-box" id="mAns"></div>
+    <div class="modal-actions"    id="mActions"></div>
+    <div class="result-flash"     id="resultFlash"></div>
+  </div>
+</div>
+
+<!-- FINAL SCORES MODAL -->
+<div class="modal-bg" id="finalModal">
+  <div class="modal final-modal">
+    <button class="modal-close" onclick="closeModal('finalModal')">✕</button>
+    <h2>Final Scores</h2>
+    <div id="finalContent"></div>
+    <div class="modal-actions" style="margin-top:24px">
+      <button class="btn btn-gold btn-lg" onclick="goLobby();closeModal('finalModal')">Play Again</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-bg" id="settingsModal">
+  <div class="modal settings-modal">
+    <button class="modal-close" onclick="closeModal('settingsModal')">✕</button>
+    <h2>Edit Questions</h2>
+
+    <!-- Category tabs + add/delete -->
+    <div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:16px;flex-wrap:wrap">
+      <div class="cat-tabs" id="catTabs" style="flex:1;margin-bottom:0"></div>
+      <button class="btn btn-outline" style="font-size:.72rem;padding:6px 12px;white-space:nowrap" onclick="addCategory()">+ Category</button>
+    </div>
+
+    <!-- Category name editor + delete -->
+    <div id="catNameRow" style="display:flex;gap:8px;align-items:center;margin-bottom:14px">
+      <input id="catNameInput" class="team-input" style="flex:1;font-size:.9rem;padding:8px 12px"
+        placeholder="Category name…"
+        oninput="renameCat(this.value)"
+        onkeydown="if(event.key==='Enter')this.blur()">
+      <button id="deleteCatBtn" class="btn btn-red" style="font-size:.75rem;padding:7px 14px;white-space:nowrap" onclick="deleteCategory()">🗑 Delete Category</button>
+    </div>
+
+    <div class="col-headers"><div>Pts</div><div>Question</div><div>Answer</div><div></div></div>
+    <div class="q-list" id="qList"></div>
+
+    <!-- Add question row -->
+    <button class="add-team-btn" style="margin-top:10px;margin-bottom:0" onclick="addQuestion()">+ Add Question</button>
+
+    <div class="modal-actions" style="margin-top:14px">
+      <button class="btn btn-gold btn-lg" onclick="saveSettings()">Save & Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  QUESTION BANK
+// ══════════════════════════════════════════
+const DEFAULT_QUESTIONS = {
+  "Geography": [
+    { points:100, question:"What is the capital of France?", answer:"Paris" },
+    { points:200, question:"Which river is the longest in the world?", answer:"The Nile" },
+    { points:300, question:"What country has the most natural lakes?", answer:"Canada" },
+    { points:400, question:"What is the smallest country in the world by area?", answer:"Vatican City" },
+    { points:500, question:"Which mountain range separates Europe from Asia?", answer:"The Ural Mountains" }
+  ],
+  "History": [
+    { points:100, question:"In what year did World War II end?", answer:"1945" },
+    { points:200, question:"Who was the first President of the United States?", answer:"George Washington" },
+    { points:300, question:"In what year did the Berlin Wall fall?", answer:"1989" },
+    { points:400, question:"Who was the first woman to win a Nobel Prize?", answer:"Marie Curie" },
+    { points:500, question:"What year did Genghis Khan die?", answer:"1227" }
+  ],
+  "Pop Culture": [
+    { points:100, question:"Who sang 'Thriller'?", answer:"Michael Jackson" },
+    { points:200, question:"What is the name of the coffee shop in Friends?", answer:"Central Perk" },
+    { points:300, question:"Which band released the album 'Abbey Road'?", answer:"The Beatles" },
+    { points:400, question:"Who played Iron Man in the Marvel Cinematic Universe?", answer:"Robert Downey Jr." },
+    { points:500, question:"What year did the first iPhone release?", answer:"2007" }
+  ],
+  "Flags": [
+    { points:100, question:"Which country's flag features a maple leaf?", answer:"Canada" },
+    { points:200, question:"What three colors are on the German flag?", answer:"Black, Red, and Gold" },
+    { points:300, question:"Which country has a flag with a cedar tree on it?", answer:"Lebanon" },
+    { points:400, question:"Which is the only country with a non-rectangular flag?", answer:"Nepal" },
+    { points:500, question:"Which country's flag features the Southern Cross and a Union Jack?", answer:"Australia" }
+  ],
+  "Science": [
+    { points:100, question:"What is the chemical symbol for water?", answer:"H₂O" },
+    { points:200, question:"How many bones are in the adult human body?", answer:"206" },
+    { points:300, question:"What planet is known as the Red Planet?", answer:"Mars" },
+    { points:400, question:"What is the speed of light (approx)?", answer:"299,792,458 m/s" },
+    { points:500, question:"What is the powerhouse of the cell?", answer:"The mitochondria" }
+  ],
+  "Sports": [
+    { points:100, question:"How many players are on a basketball team on the court?", answer:"5" },
+    { points:200, question:"In which country did the Olympic Games originate?", answer:"Greece" },
+    { points:300, question:"How many Grand Slam tournaments are there in tennis?", answer:"4" },
+    { points:400, question:"What is the diameter of a basketball hoop in inches?", answer:"18 inches" },
+    { points:500, question:"Which country has won the most FIFA World Cups?", answer:"Brazil (5 times)" }
+  ],
+  "Food & Drink": [
+    { points:100, question:"What is the main ingredient in guacamole?", answer:"Avocado" },
+    { points:200, question:"Which country is credited with inventing pizza?", answer:"Italy" },
+    { points:300, question:"What grain is used to make sake?", answer:"Rice" },
+    { points:400, question:"What is the Scoville scale used to measure?", answer:"The heat of chili peppers" },
+    { points:500, question:"What is the French technique of cooking in a vacuum-sealed bag in water?", answer:"Sous vide" }
+  ],
+  "Tech": [
+    { points:100, question:"What does 'HTML' stand for?", answer:"HyperText Markup Language" },
+    { points:200, question:"Who co-founded Apple with Steve Jobs?", answer:"Steve Wozniak (and Ronald Wayne)" },
+    { points:300, question:"What year was the World Wide Web invented?", answer:"1989 (by Tim Berners-Lee)" },
+    { points:400, question:"What programming language was originally called 'Oak'?", answer:"Java" },
+    { points:500, question:"What does 'GPU' stand for?", answer:"Graphics Processing Unit" }
+  ]
+};
+
+const TEAM_COLORS = ['#f5c518','#22c55e','#3b82f6','#f97316','#a855f7','#ec4899','#14b8a6','#ef4444'];
+
+// ══════════════════════════════════════════
+//  LOBBY STATE
+// ══════════════════════════════════════════
+let lobbyTeams = [];
+let catCount   = 4;
+let timerDur   = 30; // seconds, 0 = off
+
+function initLobby() {
+  try {
+    const s = JSON.parse(localStorage.getItem('jep_lobby'));
+    if (s?.teams?.length >= 2) { lobbyTeams = s.teams; catCount = s.catCount || 4; timerDur = s.timerDur ?? 30; }
+    else throw 0;
+  } catch(e) {
+    lobbyTeams = [
+      { name:'Team 1', color:TEAM_COLORS[0] },
+      { name:'Team 2', color:TEAM_COLORS[1] }
+    ];
+    catCount = 4;
+    timerDur = 30;
+  }
+  renderLobbyTeams();
+  updateCatBtns();
+  updateTimerBtns();
+}
+
+function saveLobby() {
+  localStorage.setItem('jep_lobby', JSON.stringify({ teams:lobbyTeams, catCount, timerDur }));
+}
+
+function renderLobbyTeams() {
+  document.getElementById('teamRows').innerHTML = lobbyTeams.map((t,i) => `
+    <div class="team-row">
+      <div class="color-dot" style="background:${t.color}"></div>
+      <input class="team-input" value="${esc(t.name)}" placeholder="Team name…"
+        oninput="lobbyTeams[${i}].name=this.value;saveLobby()"
+        onkeydown="if(event.key==='Enter')this.blur()">
+      <button class="team-remove" onclick="removeTeam(${i})"
+        style="${lobbyTeams.length<=2?'opacity:0;pointer-events:none':''}">✕</button>
+    </div>`).join('');
+}
+
+function addTeamRow() {
+  if (lobbyTeams.length >= 8) return;
+  lobbyTeams.push({ name:`Team ${lobbyTeams.length+1}`, color:TEAM_COLORS[lobbyTeams.length % TEAM_COLORS.length] });
+  saveLobby();
+  renderLobbyTeams();
+  setTimeout(() => {
+    const inputs = document.querySelectorAll('.team-input');
+    const last = inputs[inputs.length-1];
+    last?.focus(); last?.select();
+  }, 40);
+}
+
+function removeTeam(i) {
+  if (lobbyTeams.length <= 2) return;
+  lobbyTeams.splice(i, 1);
+  saveLobby();
+  renderLobbyTeams();
+}
+
+function setCatCount(n) {
+  catCount = n;
+  saveLobby();
+  updateCatBtns();
+}
+
+function updateCatBtns() {
+  document.querySelectorAll('.cat-count-btn').forEach(b => {
+    b.classList.toggle('active', parseInt(b.textContent) === catCount);
+  });
+}
+
+function setTimerDur(n) {
+  timerDur = n;
+  saveLobby();
+  updateTimerBtns();
+}
+
+function updateTimerBtns() {
+  document.querySelectorAll('.timer-count-btn').forEach(b => {
+    const val = b.textContent === 'Off' ? 0 : parseInt(b.textContent);
+    b.classList.toggle('active', val === timerDur);
+  });
+}
+
+// ══════════════════════════════════════════
+//  SCREEN NAV
+// ══════════════════════════════════════════
+function showScreen(id) {
+  ['lobbyScreen','gameScreen','overviewScreen'].forEach(s => document.getElementById(s).classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function goLobby() { showScreen('lobbyScreen'); initLobby(); }
+
+let overviewFrom = 'lobbyScreen';
+let adminCat = null;
+let adminDelPending = false, adminDelTimer = null;
+
+function openOverview() {
+  overviewFrom = document.getElementById('gameScreen').classList.contains('active') ? 'gameScreen' : 'lobbyScreen';
+  const saved = JSON.parse(localStorage.getItem('jep_questions') || 'null');
+  if (saved) questions = saved;
+  else if (!Object.keys(questions).length) questions = structuredClone(DEFAULT_QUESTIONS);
+  adminCat = Object.keys(questions)[0] || null;
+  renderAdminSidebar();
+  renderAdminMain();
+  showScreen('overviewScreen');
+}
+
+function closeOverview() {
+  adminSaveQuestions();
+  showScreen(overviewFrom);
+  if (overviewFrom === 'lobbyScreen') initLobby();
+}
+
+function adminSaveQuestions() {
+  localStorage.setItem('jep_questions', JSON.stringify(questions));
+  saveGame();
+}
+
+// ── Sidebar ──
+function renderAdminSidebar() {
+  const cats = Object.keys(questions);
+  document.getElementById('adminCatList').innerHTML = cats.length
+    ? cats.map(cat => `
+        <div class="admin-cat-item ${cat===adminCat?'active':''}" onclick="adminSwitchCat('${esc(cat)}')">
+          <span class="cat-label">${esc(cat)}</span>
+          <span class="cat-count">${(questions[cat]||[]).length}q</span>
+        </div>`).join('')
+    : `<div style="padding:16px;color:var(--gray);font-family:Barlow Condensed,sans-serif;font-size:.8rem">No categories yet.</div>`;
+}
+
+function adminSwitchCat(cat) {
+  adminSaveQuestions();
+  adminCat = cat;
+  adminDelPending = false;
+  clearTimeout(adminDelTimer);
+  renderAdminSidebar();
+  renderAdminMain();
+}
+
+// ── Main panel ──
+function renderAdminMain() {
+  if (!adminCat || !questions[adminCat]) {
+    document.getElementById('adminMain').innerHTML = `<div class="admin-empty">Select a category from the left.</div>`;
+    return;
+  }
+
+  const qs = questions[adminCat];
+
+  document.getElementById('adminMain').innerHTML = `
+    <div class="admin-top-bar">
+      <input class="admin-cat-name-input" id="adminCatNameInp"
+        value="${esc(adminCat)}"
+        onchange="adminRenameCat(this.value)"
+        onkeydown="if(event.key==='Enter')this.blur()">
+      <div class="admin-top-actions">
+        <input class="admin-search" id="adminSearch" placeholder="🔍 Search…" oninput="adminFilter(this.value)">
+        <button id="adminDelCatBtn" class="btn btn-red admin-del-cat-btn" onclick="adminDeleteCat()">🗑 Delete</button>
+      </div>
+    </div>
+
+    <table class="admin-q-table">
+      <thead><tr><th>Points</th><th>Question</th><th>Answer</th><th></th></tr></thead>
+      <tbody id="adminQBody"></tbody>
+    </table>
+
+    <button class="admin-add-q-btn" onclick="adminAddQuestion()">+ Add Question</button>
+
+    <div class="admin-save-bar">
+      <button class="btn btn-gold btn-lg" onclick="adminSaveQuestions();renderAdminSidebar()">💾 Save</button>
+    </div>`;
+
+  renderAdminQBody();
+}
+
+function renderAdminQBody() {
+  const qs = [...(questions[adminCat] || [])].sort((a,b) => a.points - b.points);
+  // keep sorted copy in same order as questions[adminCat]
+  document.getElementById('adminQBody').innerHTML = qs.map((q, si) => {
+    // find real index in unsorted array
+    const ri = questions[adminCat].indexOf(q);
+    return `<tr class="admin-q-row" data-q="${esc(q.question)} ${esc(q.answer)}">
+      <td>
+        <select onchange="adminUpdateQ(${ri},'points',parseInt(this.value))">
+          ${[100,200,300,400,500].map(p=>`<option value="${p}" ${q.points===p?'selected':''}>${p}</option>`).join('')}
+        </select>
+      </td>
+      <td><input value="${esc(q.question)}" placeholder="Question…" onchange="adminUpdateQ(${ri},'question',this.value)"></td>
+      <td><input value="${esc(q.answer)}"   placeholder="Answer…"   onchange="adminUpdateQ(${ri},'answer',this.value)"></td>
+      <td><button class="del-q" onclick="adminDeleteQ(${ri})">✕</button></td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="4" class="admin-empty">No questions yet. Add one below.</td></tr>`;
+}
+
+function adminFilter(term) {
+  const t = term.toLowerCase();
+  document.querySelectorAll('.admin-q-row').forEach(row => {
+    row.classList.toggle('hide', !!t && !row.dataset.q.toLowerCase().includes(t));
+  });
+}
+
+function adminUpdateQ(i, field, val) {
+  if (questions[adminCat]?.[i] !== undefined) {
+    questions[adminCat][i][field] = field === 'points' ? parseInt(val) : val;
+  }
+}
+
+function adminAddQuestion() {
+  if (!questions[adminCat]) questions[adminCat] = [];
+  const used = questions[adminCat].map(q=>q.points);
+  const next = [100,200,300,400,500].find(p=>!used.includes(p)) || 100;
+  questions[adminCat].push({ points:next, question:'', answer:'' });
+  renderAdminQBody();
+  // scroll to bottom & focus new question input
+  setTimeout(() => {
+    const rows = document.querySelectorAll('.admin-q-row');
+    const last = rows[rows.length-1];
+    if (last) {
+      last.scrollIntoView({ behavior:'smooth', block:'center' });
+      last.querySelector('input')?.focus();
+    }
+  }, 40);
+}
+
+function adminDeleteQ(i) {
+  questions[adminCat].splice(i, 1);
+  renderAdminQBody();
+  renderAdminSidebar();
+}
+
+function adminRenameCat(newName) {
+  newName = newName.trim();
+  if (!newName || newName === adminCat || questions[newName]) return;
+  const updated = {};
+  Object.keys(questions).forEach(k => { updated[k === adminCat ? newName : k] = questions[k]; });
+  questions = updated;
+  adminCat = newName;
+  renderAdminSidebar();
+}
+
+function adminAddCategory() {
+  let name = 'New Category';
+  let n = 2;
+  while (questions[name]) name = `New Category ${n++}`;
+  questions[name] = [];
+  adminCat = name;
+  renderAdminSidebar();
+  renderAdminMain();
+  setTimeout(() => {
+    const inp = document.getElementById('adminCatNameInp');
+    inp?.focus(); inp?.select();
+  }, 50);
+}
+
+function adminDeleteCat() {
+  const cats = Object.keys(questions);
+  if (cats.length <= 1) return; // silent guard
+
+  const btn = document.getElementById('adminDelCatBtn');
+  if (!adminDelPending) {
+    adminDelPending = true;
+    btn.textContent = '⚠️ Confirm?';
+    btn.style.background = '#dc2626';
+    adminDelTimer = setTimeout(() => {
+      adminDelPending = false;
+      if (btn) { btn.textContent = '🗑 Delete'; btn.style.background = ''; }
+    }, 3000);
+    return;
+  }
+  clearTimeout(adminDelTimer);
+  adminDelPending = false;
+  delete questions[adminCat];
+  adminCat = Object.keys(questions)[0] || null;
+  renderAdminSidebar();
+  renderAdminMain();
+}
+
+function startGame() {
+  lobbyTeams.forEach((t,i) => { if (!t.name.trim()) t.name = `Team ${i+1}`; });
+  saveLobby();
+  teams      = lobbyTeams.map(t => ({ name:t.name.trim(), color:t.color, score:0 }));
+  activeTeam = 0;
+  answered   = {};
+  questions  = JSON.parse(localStorage.getItem('jep_questions') || 'null') || structuredClone(DEFAULT_QUESTIONS);
+  categories = Object.keys(questions).sort(()=>Math.random()-.5).slice(0, catCount);
+  saveGame();
+  showScreen('gameScreen');
+  renderScoreboard();
+  renderBoard();
+}
+
+// ══════════════════════════════════════════
+//  GAME STATE
+// ══════════════════════════════════════════
+let teams=[], activeTeam=0, categories=[], questions={}, answered={}, currentCell=null;
+
+function saveGame() {
+  localStorage.setItem('jep_teams',      JSON.stringify(teams));
+  localStorage.setItem('jep_questions',  JSON.stringify(questions));
+  localStorage.setItem('jep_answered',   JSON.stringify(answered));
+  localStorage.setItem('jep_categories', JSON.stringify(categories));
+  localStorage.setItem('jep_active',     activeTeam);
+}
+
+// ══════════════════════════════════════════
+//  RENDER
+// ══════════════════════════════════════════
+function renderScoreboard() {
+  document.getElementById('scoreboard').innerHTML = teams.map((t,i) => `
+    <div class="team-card ${i===activeTeam?'active':''}" onclick="setActiveTeam(${i})">
+      <div class="tc-dot" style="background:${t.color}"></div>
+      <div class="tc-name">${esc(t.name)}</div>
+      <div class="tc-score ${t.score<0?'neg':''}">
+        ${t.score<0?'-':''}$${Math.abs(t.score).toLocaleString()}
+      </div>
+    </div>`).join('');
+  document.getElementById('turnLabel').innerHTML =
+    `<span style="color:${teams[activeTeam]?.color||'var(--gold)'}">${esc(teams[activeTeam]?.name||'—')}</span>`;
+}
+
+function renderBoard() {
+  const board = document.getElementById('board');
+  board.style.gridTemplateColumns = `repeat(${categories.length},1fr)`;
+  let html = '';
+  categories.forEach(cat => { html += `<div class="category-header">${esc(cat)}</div>`; });
+  [100,200,300,400,500].forEach(pts => {
+    categories.forEach(cat => {
+      const key = `${cat}__${pts}`;
+      html += `<div class="cell ${answered[key]?'answered':''}" onclick="openQuestion('${esc(cat)}',${pts})">
+        <span class="pts">$${pts}</span></div>`;
+    });
+  });
+  board.innerHTML = html;
+}
+
+// ══════════════════════════════════════════
+//  GAME ACTIONS
+// ══════════════════════════════════════════
+function setActiveTeam(i) { activeTeam=i; saveGame(); renderScoreboard(); }
+function resetScores()     { teams.forEach(t=>t.score=0); saveGame(); renderScoreboard(); }
+
+// ══════════════════════════════════════════
+//  TIMER ENGINE
+// ══════════════════════════════════════════
+let timerInterval = null;
+let timerSecsLeft = 0;
+const CIRCUMFERENCE = 2 * Math.PI * 36; // r=36
+
+function startTimer(secs) {
+  clearInterval(timerInterval);
+  timerSecsLeft = secs;
+
+  const ring = document.getElementById('timerRing');
+  const num  = document.getElementById('timerNum');
+  ring.style.strokeDasharray  = CIRCUMFERENCE;
+  ring.style.strokeDashoffset = 0;
+
+  function tick() {
+    const frac = timerSecsLeft / secs;
+    ring.style.strokeDashoffset = CIRCUMFERENCE * (1 - frac);
+    num.textContent = timerSecsLeft;
+    const urgent = timerSecsLeft <= 5;
+    ring.classList.toggle('urgent', urgent);
+    num.classList.toggle('urgent', urgent);
+
+    if (timerSecsLeft <= 0) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      onTimerExpired();
+      return;
+    }
+    timerSecsLeft--;
+  }
+
+  tick();
+  timerInterval = setInterval(tick, 1000);
+  playHeartbeat(timerSecsLeft, secs);
+}
+
+function stopTimer() {
+  clearInterval(timerInterval);
+  timerInterval = null;
+  stopHeartbeat();
+}
+
+function onTimerExpired() {
+  // auto-pass to next eligible team
+  passQuestion();
+}
+
+// ══════════════════════════════════════════
+//  QUESTION MODAL  (with pass logic)
+// ══════════════════════════════════════════
+// passedTeams: set of team indices that already had their turn this question
+// questionTeamOrder: ordered list of teams for this question (starting from activeTeam)
+let passedTeams = new Set();
+let questionTeamOrder = [];
+let questionTeamIdx = 0; // index into questionTeamOrder
+
+function openQuestion(cat, pts) {
+  const key = `${cat}__${pts}`;
+  if (answered[key]) return;
+  const pool = (questions[cat]||[]).filter(q=>q.points===pts);
+  if (!pool.length) return;
+  const q = pool[Math.floor(Math.random()*pool.length)];
+  currentCell = { cat, pts, key };
+
+  // Build team order starting from activeTeam
+  questionTeamOrder = [];
+  for (let i = 0; i < teams.length; i++) {
+    questionTeamOrder.push((activeTeam + i) % teams.length);
+  }
+  questionTeamIdx = 0;
+  passedTeams = new Set();
+
+  document.getElementById('mPts').textContent   = `$${pts}`;
+  document.getElementById('mCat').textContent   = cat;
+  document.getElementById('mQ').textContent     = q.question;
+  document.getElementById('mAns').textContent   = q.answer;
+  document.getElementById('mAns').style.display = 'none';
+  document.getElementById('resultFlash').className = 'result-flash';
+
+  openModal('qModal');
+  showCurrentTeamTurn();
+}
+
+function showCurrentTeamTurn() {
+  const tIdx = questionTeamOrder[questionTeamIdx];
+  activeTeam = tIdx;
+  renderScoreboard();
+  renderPassingChips();
+  renderQuestionActions();
+
+  // Start timer if enabled
+  if (timerDur > 0) {
+    document.getElementById('timerWrap').style.display = 'flex';
+    startTimer(timerDur);
+  } else {
+    document.getElementById('timerWrap').style.display = 'none';
+  }
+}
+
+function renderPassingChips() {
+  const track = document.getElementById('passingTrack');
+  if (teams.length < 2) { track.style.display='none'; return; }
+  track.style.display = 'block';
+
+  const currentTIdx = questionTeamOrder[questionTeamIdx];
+  document.getElementById('passingChips').innerHTML = questionTeamOrder.map(tIdx => {
+    const t = teams[tIdx];
+    const isPassed  = passedTeams.has(tIdx);
+    const isCurrent = tIdx === currentTIdx;
+    return `<div class="passing-chip ${isCurrent?'current':''} ${isPassed?'passed':''}">
+      <div class="dot" style="background:${t.color}"></div>${esc(t.name)}
+    </div>`;
+  }).join('');
+}
+
+function renderQuestionActions() {
+  const canPass = questionTeamIdx < questionTeamOrder.length - 1;
+  document.getElementById('mActions').innerHTML = `
+    <button class="btn btn-outline btn-lg" onclick="revealAnswer()">Reveal Answer</button>
+    ${canPass
+      ? `<button class="btn btn-outline btn-lg" style="border-color:var(--gray);color:var(--gray)" onclick="passQuestion()">Pass →</button>`
+      : `<button class="btn btn-outline btn-lg" style="border-color:var(--gray);color:var(--gray)" onclick="noOneGotIt()">No One Got It</button>`
+    }`;
+}
+
+function passQuestion() {
+  stopTimer();
+  passedTeams.add(questionTeamOrder[questionTeamIdx]);
+  questionTeamIdx++;
+
+  if (questionTeamIdx >= questionTeamOrder.length) {
+    noOneGotIt();
+    return;
+  }
+
+  // Reset answer box
+  document.getElementById('mAns').style.display = 'none';
+  document.getElementById('resultFlash').className = 'result-flash';
+  showCurrentTeamTurn();
+}
+
+function noOneGotIt() {
+  stopTimer();
+  // Reveal answer, mark cell done, no score change
+  document.getElementById('mAns').style.display = 'block';
+  document.getElementById('timerWrap').style.display = 'none';
+  document.getElementById('passingTrack').style.display = 'none';
+  document.getElementById('mActions').innerHTML =
+    `<button class="btn btn-outline btn-lg" onclick="closeQuestion()">Close</button>`;
+  answered[currentCell.key] = true;
+  saveGame();
+  renderBoard();
+}
+
+function revealAnswer() {
+  stopTimer();
+  document.getElementById('mAns').style.display = 'block';
+  document.getElementById('timerWrap').style.display = 'none';
+  document.getElementById('passingTrack').style.display = 'none';
+  document.getElementById('mActions').innerHTML = `
+    <div class="picker-label" style="width:100%">Which team answered?</div>
+    <div class="team-picker">
+      ${teams.map((t,i)=>`
+        <button class="team-pick-btn ${i===activeTeam?'selected':''}" onclick="selectTeam(${i})">
+          <div class="dot" style="background:${t.color}"></div>${esc(t.name)}
+        </button>`).join('')}
+    </div>
+    <button class="btn btn-lg" style="background:var(--correct);color:#fff;margin-top:8px" onclick="markResult(true)">✓ Correct</button>
+    <button class="btn btn-lg" style="background:var(--wrong);color:#fff;margin-top:8px"   onclick="markResult(false)">✗ Wrong</button>
+    <button class="btn btn-outline btn-lg" style="margin-top:8px" onclick="markResult(null)">Skip</button>`;
+}
+
+function selectTeam(i) {
+  activeTeam = i;
+  document.querySelectorAll('.team-pick-btn').forEach((b,idx) => b.classList.toggle('selected', idx===i));
+  renderScoreboard();
+}
+
+function markResult(correct) {
+  if (!currentCell) return;
+  const { key, pts } = currentCell;
+  const flash = document.getElementById('resultFlash');
+  if (correct === true) {
+    teams[activeTeam].score += pts;
+    flash.textContent = 'CORRECT!';
+    flash.className = 'result-flash correct';
+    launchConfetti('correct', 55);
+    soundCorrect();
+  } else if (correct === false) {
+    teams[activeTeam].score -= pts;
+    flash.textContent = 'WRONG!';
+    flash.className = 'result-flash wrong';
+    launchConfetti('wrong', 40);
+    soundWrong();
+  }
+  answered[key] = true;
+  if (correct !== null) activeTeam = (activeTeam+1) % teams.length;
+  saveGame();
+  setTimeout(() => { closeQuestion(); renderScoreboard(); renderBoard(); }, 950);
+}
+
+function closeQuestion() {
+  stopTimer();
+  passedTeams = new Set();
+  questionTeamOrder = [];
+  questionTeamIdx = 0;
+  currentCell = null;
+  document.getElementById('timerWrap').style.display = 'none';
+  document.getElementById('passingTrack').style.display = 'none';
+  closeModal('qModal');
+}
+
+function abortQuestion() {
+  stopTimer();
+  closeQuestion();
+}
+
+// ══════════════════════════════════════════
+//  FINAL SCORES
+// ══════════════════════════════════════════
+function showFinal() {
+  const sorted = [...teams].sort((a,b)=>b.score-a.score);
+  document.getElementById('finalContent').innerHTML = sorted.map((t,i) => `
+    <div class="final-row ${i===0?'winner':''}">
+      <span class="fname"><div class="dot" style="background:${t.color}"></div>${esc(t.name)}${i===0?' 👑':''}</span>
+      <span class="fscore">${t.score<0?'-':''}$${Math.abs(t.score).toLocaleString()}</span>
+    </div>`).join('');
+  openModal('finalModal');
+}
+
+// ══════════════════════════════════════════
+//  SETTINGS
+// ══════════════════════════════════════════
+let settingsCat = null;
+
+function openSettings() {
+  // Make sure questions is loaded
+  if (!Object.keys(questions).length) questions = structuredClone(DEFAULT_QUESTIONS);
+  settingsCat = Object.keys(questions)[0];
+  renderCatTabs();
+  renderCatNameInput();
+  renderQList();
+  openModal('settingsModal');
+}
+
+function renderCatTabs() {
+  document.getElementById('catTabs').innerHTML = Object.keys(questions).map(cat =>
+    `<button class="cat-tab ${cat===settingsCat?'active':''}" onclick="switchCat('${esc(cat)}')">${esc(cat)}</button>`
+  ).join('');
+}
+
+function renderCatNameInput() {
+  document.getElementById('catNameInput').value = settingsCat || '';
+}
+
+function switchCat(cat) {
+  settingsCat = cat;
+  deleteCatPending = false;
+  clearTimeout(deleteCatTimer);
+  const btn = document.getElementById('deleteCatBtn');
+  if (btn) { btn.textContent = '🗑 Delete Category'; btn.style.background = ''; }
+  renderCatTabs();
+  renderCatNameInput();
+  renderQList();
+}
+
+// ── Rename category ──
+function renameCat(newName) {
+  if (!newName.trim() || newName === settingsCat) return;
+  if (questions[newName]) return; // already exists
+  // Re-key the object preserving order
+  const updated = {};
+  Object.keys(questions).forEach(k => {
+    updated[k === settingsCat ? newName : k] = questions[k];
+  });
+  questions = updated;
+  settingsCat = newName;
+  renderCatTabs();
+}
+
+// ── Add category ──
+function addCategory() {
+  let name = 'New Category';
+  let n = 2;
+  while (questions[name]) name = `New Category ${n++}`;
+  questions[name] = [
+    { points:100, question:'', answer:'' },
+    { points:200, question:'', answer:'' },
+    { points:300, question:'', answer:'' },
+    { points:400, question:'', answer:'' },
+    { points:500, question:'', answer:'' },
+  ];
+  settingsCat = name;
+  renderCatTabs();
+  renderCatNameInput();
+  renderQList();
+  // Focus the name input so they can rename immediately
+  setTimeout(() => {
+    const inp = document.getElementById('catNameInput');
+    inp.focus(); inp.select();
+  }, 50);
+}
+
+// ── Delete category ──
+let deleteCatPending = false;
+let deleteCatTimer   = null;
+
+function deleteCategory() {
+  const cats = Object.keys(questions);
+  if (cats.length <= 1) {
+    alert('You need at least one category.');
+    return;
+  }
+
+  if (!deleteCatPending) {
+    // First click — arm the button
+    deleteCatPending = true;
+    const btn = document.getElementById('deleteCatBtn');
+    btn.textContent = '⚠️ Confirm Delete';
+    btn.style.background = '#dc2626';
+    deleteCatTimer = setTimeout(() => {
+      // Auto-disarm after 3s
+      deleteCatPending = false;
+      btn.textContent = '🗑 Delete Category';
+      btn.style.background = '';
+    }, 3000);
+    return;
+  }
+
+  // Second click — actually delete
+  clearTimeout(deleteCatTimer);
+  deleteCatPending = false;
+  delete questions[settingsCat];
+  settingsCat = Object.keys(questions)[0];
+  renderCatTabs();
+  renderCatNameInput();
+  renderQList();
+  const btn = document.getElementById('deleteCatBtn');
+  btn.textContent = '🗑 Delete Category';
+  btn.style.background = '';
+}
+
+// ── Questions ──
+function renderQList() {
+  const qs = questions[settingsCat] || [];
+  document.getElementById('qList').innerHTML = qs.length
+    ? qs.map((q,i) => `
+      <div class="q-row">
+        <select class="q-pts-select" onchange="updateQ(${i},'points',parseInt(this.value))">
+          ${[100,200,300,400,500].map(p=>`<option value="${p}" ${q.points===p?'selected':''}>${p}</option>`).join('')}
+        </select>
+        <input value="${esc(q.question)}" placeholder="Question…" onchange="updateQ(${i},'question',this.value)">
+        <input value="${esc(q.answer)}"   placeholder="Answer…"   onchange="updateQ(${i},'answer',this.value)">
+        <button class="btn-del" onclick="deleteQ(${i})">✕</button>
+      </div>`).join('')
+    : `<p style="color:var(--gray);padding:16px;text-align:center">No questions. Add one below.</p>`;
+}
+
+function addQuestion() {
+  if (!questions[settingsCat]) questions[settingsCat] = [];
+  // Pick next sensible point value
+  const usedPts = questions[settingsCat].map(q=>q.points);
+  const next = [100,200,300,400,500].find(p=>!usedPts.includes(p)) || 100;
+  questions[settingsCat].push({ points:next, question:'', answer:'' });
+  renderQList();
+  // Scroll to bottom of list
+  setTimeout(() => {
+    const list = document.getElementById('qList');
+    list.scrollTop = list.scrollHeight;
+  }, 30);
+}
+
+function updateQ(i,f,v) { if(questions[settingsCat]?.[i]) questions[settingsCat][i][f]=v; }
+function deleteQ(i)      { questions[settingsCat].splice(i,1); renderQList(); }
+
+function saveSettings() {
+  localStorage.setItem('jep_questions', JSON.stringify(questions));
+  saveGame();
+  closeModal('settingsModal');
+  renderBoard();
+}
+
+// ══════════════════════════════════════════
+//  MODAL HELPERS
+// ══════════════════════════════════════════
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); if(id==='qModal') { stopTimer(); currentCell=null; } }
+document.querySelectorAll('.modal-bg').forEach(bg => bg.addEventListener('click', e => { if(e.target===bg) { if(bg.id==='qModal') abortQuestion(); else closeModal(bg.id); } }));
+
+// ══════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#39;'); }
+
+// ══════════════════════════════════════════
+//  CONFETTI ENGINE
+// ══════════════════════════════════════════
+try { (function(){
+  const canvas = document.getElementById('confettiCanvas');
+  const ctx    = canvas.getContext('2d');
+  let particles=[], rafId=null;
+  function resize(){ canvas.width=window.innerWidth; canvas.height=window.innerHeight; }
+  window.addEventListener('resize',resize); resize();
+
+  const SZ=48, cache={};
+  function spr(em){
+    if(cache[em]) return cache[em];
+    try {
+      const oc=new OffscreenCanvas(SZ,SZ), c=oc.getContext('2d');
+      c.font=`${SZ*.82}px serif`; c.textAlign='center'; c.textBaseline='middle';
+      c.fillText(em,SZ/2,SZ/2); return(cache[em]=oc);
+    } catch(e){
+      const fc=document.createElement('canvas'); fc.width=SZ; fc.height=SZ;
+      const c=fc.getContext('2d');
+      c.font=`${SZ*.82}px serif`; c.textAlign='center'; c.textBaseline='middle';
+      c.fillText(em,SZ/2,SZ/2); return(cache[em]=fc);
+    }
+  }
+  const CE=['💰','💵','💴','💶','💷','🤑'];
+  const WE=['💸','💸','💸','😭','📉'];
+  setTimeout(()=>[...CE,...WE].forEach(spr),0);
+
+  function make(type){
+    const isC=type==='correct';
+    const em=(isC?CE:WE)[Math.floor(Math.random()*(isC?CE.length:WE.length))];
+    const sc=0.5+Math.random()*.8, W=canvas.width, H=canvas.height;
+    return isC
+      ? { sp:spr(em),sc, x:W*(.05+Math.random()*.9), y:H+SZ,
+          vx:(Math.random()-.5)*8, vy:-(14+Math.random()*12), grav:.5,
+          rot:Math.random()*Math.PI*2, rs:(Math.random()-.5)*.2, alpha:1, dead:false }
+      : { sp:spr(em),sc, x:W*(.05+Math.random()*.9), y:-SZ,
+          vx:(Math.random()-.5)*5, vy:4+Math.random()*6, grav:.1,
+          rot:Math.random()*Math.PI*2, rs:(Math.random()-.5)*.15, alpha:1, dead:false };
+  }
+
+  function tick(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    const H=canvas.height; let alive=false;
+    for(const p of particles){
+      if(p.dead) continue;
+      p.x+=p.vx; p.y+=p.vy; p.vy+=p.grav; p.rot+=p.rs;
+      if(p.y>H+SZ*2||p.y<-SZ*4){p.dead=true;continue;}
+      const fade=H*.72;
+      if(p.y>fade) p.alpha=Math.max(0,1-(p.y-fade)/(H*.28));
+      alive=true;
+      const half=(SZ*p.sc)/2;
+      ctx.save(); ctx.globalAlpha=p.alpha; ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+      ctx.drawImage(p.sp,-half,-half,SZ*p.sc,SZ*p.sc);
+      ctx.restore();
+    }
+    if(alive) rafId=requestAnimationFrame(tick);
+    else{ ctx.clearRect(0,0,canvas.width,canvas.height); rafId=null; }
+  }
+
+  window.launchConfetti=function(type,count=50){
+    if(rafId) cancelAnimationFrame(rafId);
+    particles=Array.from({length:count},()=>make(type));
+    rafId=requestAnimationFrame(tick);
+  };
+})(); } catch(e){ window.launchConfetti=function(){}; }
+
+// ══════════════════════════════════════════
+//  SOUND ENGINE  (Web Audio API — no files)
+// ══════════════════════════════════════════
+let _audioCtx = null;
+function getAudioCtx() {
+  if (!_audioCtx) _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  // Resume if suspended (browser autoplay policy)
+  if (_audioCtx.state === 'suspended') _audioCtx.resume();
+  return _audioCtx;
+}
+
+// ── helpers ──
+function playTone(freq, type, startT, dur, gainVal, endFreq) {
+  const ctx = getAudioCtx();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, startT);
+  if (endFreq !== undefined) osc.frequency.linearRampToValueAtTime(endFreq, startT + dur);
+  gain.gain.setValueAtTime(gainVal, startT);
+  gain.gain.exponentialRampToValueAtTime(0.001, startT + dur);
+  osc.start(startT); osc.stop(startT + dur);
+}
+
+function playNoise(startT, dur, gainVal) {
+  const ctx = getAudioCtx();
+  const bufSize = ctx.sampleRate * dur;
+  const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const gain = ctx.createGain();
+  src.connect(gain); gain.connect(ctx.destination);
+  gain.gain.setValueAtTime(gainVal, startT);
+  gain.gain.exponentialRampToValueAtTime(0.001, startT + dur);
+  src.start(startT); src.stop(startT + dur);
+}
+
+// ── Correct: cha-ching cash register ──
+function soundCorrect() {
+  try {
+    const ctx = getAudioCtx();
+    const t = ctx.currentTime;
+    // Bell ping
+    playTone(1400, 'sine',     t,       0.08, 0.5);
+    playTone(2800, 'sine',     t,       0.08, 0.25);
+    // Cash drawer slide (descending noise burst)
+    playNoise(t + 0.05, 0.07, 0.08);
+    // Coins cascade — rising arpegggio
+    [[0, 900], [0.07, 1100], [0.14, 1350], [0.21, 1600], [0.28, 2000]].forEach(([dt, f]) => {
+      playTone(f, 'sine', t + dt, 0.12, 0.3);
+    });
+    // Final high sparkle
+    playTone(3200, 'sine', t + 0.32, 0.25, 0.2);
+  } catch(e){}
+}
+
+// ── Wrong: sad trombone wah-wah-wah-waaaaah ──
+function soundWrong() {
+  try {
+    const ctx = getAudioCtx();
+    const t = ctx.currentTime;
+    // Three short wah notes then long descending wah
+    [[0, 440, 360], [0.22, 370, 300], [0.44, 310, 250]].forEach(([dt, f, fe]) => {
+      playTone(f, 'sawtooth', t + dt, 0.18, 0.3, fe);
+    });
+    // Long descending wah
+    playTone(260, 'sawtooth', t + 0.66, 0.65, 0.35, 120);
+    // Low rumble underneath
+    playTone(80, 'sine', t + 0.66, 0.65, 0.15);
+  } catch(e){}
+}
+
+// ── Timer heartbeat — scheduled per-beat, speeds up with urgency ──
+let _heartbeatTimeout = null;
+
+function stopHeartbeat() {
+  if (_heartbeatTimeout) { clearTimeout(_heartbeatTimeout); _heartbeatTimeout = null; }
+}
+
+function playHeartbeat(secsLeft, totalSecs) {
+  stopHeartbeat();
+  if (secsLeft <= 0) return;
+
+  // Interval: starts at 1200ms, drops to 350ms in last 5 secs
+  const urgency = Math.max(0, Math.min(1, 1 - secsLeft / totalSecs));
+  const interval = 1200 - urgency * 850; // 1200ms → 350ms
+
+  try {
+    const ctx = getAudioCtx();
+    const t = ctx.currentTime;
+    const vol = 0.12 + urgency * 0.22;
+
+    // Lub (low thud)
+    playTone(60,  'sine', t,        0.06, vol);
+    playTone(120, 'sine', t,        0.06, vol * 0.5);
+    playNoise(t,          0.06,     vol * 0.06);
+    // Dub (softer echo 120ms later)
+    playTone(55,  'sine', t + 0.12, 0.05, vol * 0.6);
+    playNoise(t + 0.12,   0.04,     vol * 0.04);
+  } catch(e){}
+
+  _heartbeatTimeout = setTimeout(() => {
+    // re-read secsLeft from live state
+    playHeartbeat(timerSecsLeft, totalSecs);
+  }, interval);
+}
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+initLobby();
+</script>
+</body>
+</html>
